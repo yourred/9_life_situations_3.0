@@ -24,6 +24,11 @@ const newSituations = [
   {id:'protect',title:'Защитить бизнес',subtitle:'Проверки, риски, страхование и правовая поддержка',accent:'#5A6477',groups:['Продукты и сервисы']}
 ];
 
+const situationOrder = ['daily','accounting','money','sales','funding','growth','foreign','team','protect'];
+newSituations.sort((a,b)=>situationOrder.indexOf(a.id)-situationOrder.indexOf(b.id));
+newSituations.find(s=>s.id==='accounting').title='Вести учёт и документы';
+newSituations.find(s=>s.id==='funding').title='Получить финансирование';
+
 const situationIcons = {
   similar:'assets/icons/new-categories/01-similar-companies-v3-cartoon.png',
   daily:'assets/icons/new-categories/02-daily-work.png',
@@ -251,6 +256,8 @@ const newModelAssignments=new Map([...modelAssignments].map(([name,assignment])=
 [
   ['Новый счёт','money'],
   ['Самозанятость','accounting'],
+  ['Консультация бухгалтера','daily'],
+  ['Бухгалтерия ВТБ для бизнеса','daily'],
   ['Мультиконтроль','daily'],
   ['Корпоративное управление','daily'],
   ['Проверка сотрудников','protect'],
@@ -324,6 +331,8 @@ const workspaceMore=document.querySelector('#workspaceMore');
 const workspaceSidebarExtra=document.querySelector('#workspaceSidebarExtra');
 const legacyProductCategories=window.legacyProductCategories||[];
 let activeSituation=null,showDisabled=showDisabledControl.checked,showChanges=showChangesControl.checked;
+document.body.classList.toggle('enabled-products-only',!showDisabled);
+showDisabledControl.addEventListener('change',()=>document.body.classList.toggle('enabled-products-only',!showDisabledControl.checked));
 let catalogMode='situations',searchQuery='';
 let productSection='all';
 // Demo connections are independent of whether a service is available in the catalog.
