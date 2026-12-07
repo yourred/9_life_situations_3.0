@@ -473,11 +473,11 @@ function renderProductTablecloth(){
 }
 function renderProductCards(){
   const mine=productSection==='mine';
-  const grouped=!mine&&['mvp','target'].includes(groupingVersionControl.value);
+  const grouped=!mine&&searchQuery.length<3&&['mvp','target'].includes(groupingVersionControl.value);
   if(grouped){renderProductTablecloth();return}
   grid.classList.remove('product-tablecloth');
   grid.classList.add('product-grid');
-  const visibleProducts=products.filter(product=>(mine?connectedProductNames.has(product.name):statusMatch(product)&&matchesCategory(product))&&matchesSearch(product.name,product.description,product.sourceCategory));
+  const visibleProducts=products.filter(product=>(mine?connectedProductNames.has(product.name):statusMatch(product)&&(searchQuery.length>=3||matchesCategory(product)))&&matchesSearch(product.name,product.description,product.sourceCategory));
   grid.innerHTML=visibleProducts.map(product=>productCardMarkup(product,{mine})).join('');
   if(!visibleProducts.length)grid.innerHTML='<div class="empty-state"><strong>Ничего не найдено</strong><span>Попробуйте изменить запрос или показать выключенные продукты.</span></div>';
 }
@@ -486,21 +486,26 @@ function renderCards(){
   const version=groupingVersionControl.value;
   const mvp=version==='mvp'||version==='target';
   const target=version==='target';
-  document.querySelector('#offersSection').hidden=mine||!mvp;
-  document.querySelector('#growthSection').hidden=mine||!mvp;
-  document.querySelector('#developmentServices').hidden=mine||!mvp;
-  document.querySelector('#similarProducts').hidden=mine||!mvp;
-  targetInsights.hidden=mine||!target;
+  const searching=searchQuery.length>=3;
+  catalogSearch.placeholder='Поиск по продуктам от 3 символов';
+  catalogSearch.setAttribute('aria-label','Поиск по продуктам от 3 символов');
+  grid.setAttribute('aria-live','polite');
+  grid.setAttribute('aria-label',searching?'Результаты поиска продуктов':mine?'Подключённые продукты':'Каталог');
+  document.querySelector('#offersSection').hidden=searching||mine||!mvp;
+  document.querySelector('#growthSection').hidden=searching||mine||!mvp;
+  document.querySelector('#developmentServices').hidden=searching||mine||!mvp;
+  document.querySelector('#similarProducts').hidden=searching||mine||!mvp;
+  targetInsights.hidden=searching||mine||!target;
   targetPeerProducts.hidden=true;
   similarTitle.textContent='Компании, похожие на вашу, выбирают';
   document.body.classList.toggle('my-products-view',mine);
-  catalogTopActions.hidden=mine||catalogMode!=='products'||mvp;
-  catalogBottomActions.hidden=mine||(catalogMode==='products'&&!mvp);
+  catalogTopActions.hidden=searching||mine||catalogMode!=='products'||mvp;
+  catalogBottomActions.hidden=searching||mine||(catalogMode==='products'&&!mvp);
   if(!mine)(catalogMode==='products'&&!mvp?catalogTopActions:catalogBottomActions).appendChild(catalogViewButton);
   const isNew=groupingVersionControl.value==='new';
-  changeLegend.hidden=mine||!isNew||!showChanges;
-  removedCategoryNote.hidden=mine||!isNew||!showChanges;
-  if(mine||catalogMode==='products'){renderProductCards();return}
+  changeLegend.hidden=searching||mine||!isNew||!showChanges;
+  removedCategoryNote.hidden=searching||mine||!isNew||!showChanges;
+  if(searching||mine||catalogMode==='products'){renderProductCards();return}
   grid.classList.remove('product-grid','product-tablecloth');
   grid.innerHTML='';
   situations.forEach((s,i)=>{
@@ -581,7 +586,7 @@ function setProfileOpen(open){profileDropdown.hidden=!open;profileButton.setAttr
 function closeGlobalSearch(){globalSearchResults.hidden=true;globalSearchInput.setAttribute('aria-expanded','false')}
 function renderGlobalSearch(){
   const query=normalized(globalSearchInput.value.trim());
-  if(query.length<2){closeGlobalSearch();globalSearchResults.innerHTML='';return}
+  if(query.length<3){closeGlobalSearch();globalSearchResults.innerHTML='';return}
   const found=products.filter(product=>matchesSearchValue(product,query)).slice(0,7);
   globalSearchResults.innerHTML=found.length?found.map(product=>`<a role="option" href="product.html?product=${product.id}">${product.name}<small>${product.description||product.sourceCategory}</small></a>`).join(''):'<span class="global-search-empty">Ничего не найдено</span>';
   globalSearchResults.hidden=false;globalSearchInput.setAttribute('aria-expanded','true');
@@ -615,7 +620,7 @@ globalSearchInput.addEventListener('focus',renderGlobalSearch);
 document.addEventListener('click',e=>{if(!catalogSettings.hidden&&!e.target.closest('#catalogSettings')&&!e.target.closest('#settingsButton'))setSettingsOpen(false);if(!profileDropdown.hidden&&!e.target.closest('.profile-menu'))setProfileOpen(false);if(!e.target.closest('#globalSearch'))closeGlobalSearch();const category=e.target.closest('[data-category]');if(category&&!category.closest('#categoryMeasure'))selectCategory(category.dataset.category);const open=e.target.closest('[data-open]');if(open)openDrawer(open.dataset.open)});
 groupingVersionControl.addEventListener('change',()=>applyGroupingVersion(groupingVersionControl.value));
 showChangesControl.addEventListener('change',()=>{showChanges=showChangesControl.checked;changeLegend.hidden=!showChanges;removedCategoryNote.hidden=!showChanges;renderCards()});
-showDisabledControl.addEventListener('change',()=>{showDisabled=showDisabledControl.checked;if(activeSituation&&drawer.classList.contains('open'))renderDrawer();if(catalogMode==='products')renderCards()});
+showDisabledControl.addEventListener('change',()=>{showDisabled=showDisabledControl.checked;if(activeSituation&&drawer.classList.contains('open'))renderDrawer();renderCards()});
 showImagesControl.addEventListener('change',applyImageVisibility);
 catalogSearch.addEventListener('input',()=>{searchQuery=normalized(catalogSearch.value.trim());renderCards();catalogScroll.scrollTo({top:0,behavior:'auto'})});
 catalogViewButton.addEventListener('click',()=>{
